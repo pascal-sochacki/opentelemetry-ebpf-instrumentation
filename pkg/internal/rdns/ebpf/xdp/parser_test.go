@@ -142,9 +142,11 @@ func TestHostileSectionCountsHaveBoundedAllocation(t *testing.T) {
 }
 
 func TestParseDNSMessageMultipleQuestionsAndAnswers(t *testing.T) {
-	message := []byte{0, 1, 0x81, 0x80, 0, 2, 0, 2, 0, 1, 0, 1,
+	message := []byte{
+		0, 1, 0x81, 0x80, 0, 2, 0, 2, 0, 1, 0, 1,
 		1, 'a', 0, 0, typeA, 0, 1,
-		1, 'b', 0, 0, typeA, 0, 1}
+		1, 'b', 0, 0, typeA, 0, 1,
+	}
 	message = append(message, compressedRecord(12, typeA, []byte{192, 0, 2, 1})...)
 	message = append(message, compressedRecord(19, typeA, []byte{192, 0, 2, 2})...)
 	// Authority and additional sections are outside the captured data.

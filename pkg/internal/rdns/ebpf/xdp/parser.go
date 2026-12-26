@@ -5,6 +5,7 @@
 package xdp // import "go.opentelemetry.io/obi/pkg/internal/rdns/ebpf/xdp"
 
 import (
+	"errors"
 	"net"
 	"strings"
 
@@ -23,7 +24,7 @@ func parseDNSMessage(rawData []byte) *store.DNSEntry {
 	// SkipAllQuestions would not validate compression pointers in later questions.
 	for {
 		q, err := p.Question()
-		if err == dnsmessage.ErrSectionDone {
+		if errors.Is(err, dnsmessage.ErrSectionDone) {
 			break
 		}
 		if err != nil || q.Name.Length <= 1 {
@@ -40,7 +41,7 @@ func parseDNSMessage(rawData []byte) *store.DNSEntry {
 	var ips []string
 	for {
 		h, err := p.AnswerHeader()
-		if err == dnsmessage.ErrSectionDone {
+		if errors.Is(err, dnsmessage.ErrSectionDone) {
 			break
 		}
 		if err != nil {
