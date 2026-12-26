@@ -8,12 +8,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net"
 	"os"
 	"time"
 
 	"go.opentelemetry.io/obi/pkg/config"
-	"go.opentelemetry.io/obi/pkg/ebpf/common/dnsparser"
 	"go.opentelemetry.io/obi/pkg/ebpf/ringbuf"
 	"go.opentelemetry.io/obi/pkg/internal/rdns/store"
 )
@@ -78,39 +76,11 @@ func tracerLoop(ctx context.Context, storage storage, tracer *tracer) {
 			continue
 		}
 
-		entry := handleDNSMessage(&record)
+		entry := parseDNSMessage(record.RawSample)
 
 		if entry != nil {
 			log.Debug("received DNS entry", "host", entry.HostName, "ips", entry.IPs)
 			storage.Store(entry)
 		}
 	}
-}
-
-func handleDNSMessage(rd *ringbuf.Record) *store.DNSEntry {
-	dnsMessage := parseDNSMessage(rd.RawSample)
-
-	if dnsMessage == nil || len(dnsMessage.questions) == 0 {
-		return nil
-	}
-
-	entry := store.DNSEntry{
-		HostName: dnsMessage.questions[0].qName,
-		IPs:      make([]string, 0, len(dnsMessage.answers)),
-	}
-
-	for _, answer := range dnsMessage.answers {
-		if answer.typ != uint16(dnsparser.TypeA) {
-			continue
-		}
-
-		ipStr := net.IP(answer.data).String()
-		entry.IPs = append(entry.IPs, ipStr)
-	}
-
-	if len(entry.IPs) == 0 {
-		return nil
-	}
-
-	return &entry
 }
